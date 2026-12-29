@@ -82,12 +82,46 @@ def make_optimizer(
     )
 
 # Step 3 - coord_check
-def coord_check(param, widths, data, lr=2 ** -10, steps=1, seed=0):
-    """{width: RMS change of the output on X_val[:256] after `steps` Adam steps on X_train[:128]}."""
-    pass
+import torch.nn.functional as F
+from torch import Tensor
 
-# Step 4 - train_run (not yet solved)
-# TODO: implement
+
+def coord_check(
+    param: Literal['sp', 'mup'],
+    widths: list[int],
+    data: tuple[Tensor, Tensor, Tensor, Tensor],
+    lr: float = 2**-10,
+    steps: int = 1,
+    seed: int = 0,
+):
+    """{width: RMS change of the output on X_val[:256] after `steps` Adam steps on X_train[:128]}."""
+
+    X_train, Y_train, X_val, Y_val = data
+
+    change = dict()
+    for width in widths:
+        m = build_mlp(width, param, seed)
+        opt = make_optimizer(m, lr, param)
+
+        with torch.inference_mode():
+            before = m(X_val[:256])
+
+        for _ in range(steps):
+            opt.zero_grad()
+            F.mse_loss(m(X_train[:128]), Y_train[:128]).backward()
+            opt.step()
+
+        with torch.inference_mode():
+            after = m(X_val[:256])
+
+        change[width] = torch.sqrt(F.mse_loss(after, before)).item()
+
+    return change
+
+# Step 4 - train_run
+def train_run(width, param, lr, seed, data, steps=300, batch_size=128):
+    """Train one model; return val_loss, per_example losses, diverged and steps_done."""
+    pass
 
 # Step 5 - lr_sweep (not yet solved)
 # TODO: implement
