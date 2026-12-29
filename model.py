@@ -119,12 +119,58 @@ def coord_check(
     return change
 
 # Step 4 - train_run
-def train_run(width, param, lr, seed, data, steps=300, batch_size=128):
+def train_run(
+    width: int,
+    param: Literal['sp', 'mup'],
+    lr: float,
+    seed: int,
+    data: tuple[Tensor, Tensor, Tensor, Tensor],
+    steps: int = 300,
+    batch_size: int = 128,
+):
     """Train one model; return val_loss, per_example losses, diverged and steps_done."""
-    pass
 
-# Step 5 - lr_sweep (not yet solved)
-# TODO: implement
+    X_train, Y_train, X_val, Y_val = data
+    n_train = len(X_train)
+
+    m = build_mlp(width, param, seed)
+    opt = make_optimizer(m, lr, param)
+
+    g = torch.Generator().manual_seed(1000 + seed)
+
+    for i in range(steps):
+        opt.zero_grad()
+        idx = torch.randint(0, n_train, (batch_size,), generator=g)
+        x = X_train[idx]
+        y = Y_train[idx]
+        loss = F.mse_loss(m(x), y)
+        if not torch.isfinite(loss) or loss > 100:
+            return {
+                'val_loss': None,
+                'per_example': None,
+                'diverged': True,
+                'steps_done': i,
+            }
+        loss.backward()
+        opt.step()
+
+    with torch.inference_mode():
+        per_example = F.mse_loss(m(X_val), Y_val, reduction='none').mean(dim=-1)
+    val_loss = per_example.mean().item()
+
+    diverged = not torch.all(torch.isfinite(per_example))
+
+    return {
+        'val_loss': None if diverged else val_loss,
+        'per_example': None if diverged else per_example.numpy(),
+        'diverged': diverged,
+        'steps_done': steps,
+    }
+
+# Step 5 - lr_sweep
+def lr_sweep(params, widths, lrs, seeds, data, steps=300, batch_size=128):
+    """One row per (param, width, lr, seed) run, in that loop order."""
+    pass
 
 # Step 6 - summarize (not yet solved)
 # TODO: implement
