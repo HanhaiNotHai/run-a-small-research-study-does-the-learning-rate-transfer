@@ -192,8 +192,31 @@ def lr_sweep(
         for seed in seeds
     ]
 
-# Step 6 - summarize (not yet solved)
-# TODO: implement
+# Step 6 - summarize
+from collections import defaultdict
+
+
+def summarize(rows: list[dict]):
+    """{(param, width): [one point per lr, sorted by lr]} with mean, std, n and diverged."""
+
+    s = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        s[(row['param'], row['width'])][row['lr']].append(row)
+    for k, lr_dict in s.items():
+        lr_list = []
+        for lr, rows in lr_dict.items():
+            n = len(rows)
+            val_losses = [row['val_loss'] for row in rows]
+            if None in val_losses:
+                mean = None
+                std = None
+            else:
+                mean = float(round(np.mean(val_losses), 4))
+                std = None if n < 2 else float(round(np.std(val_losses, ddof=1), 4))
+            diverged = any(row['diverged'] for row in rows)
+            lr_list.append({'lr': lr, 'mean': mean, 'std': std, 'n': n, 'diverged': diverged})
+        s[k] = sorted(lr_list, key=lambda d: d['lr'])
+    return dict(s)
 
 # Step 7 - best_lr (not yet solved)
 # TODO: implement
