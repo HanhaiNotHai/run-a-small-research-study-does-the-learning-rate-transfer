@@ -62,11 +62,29 @@ def build_mlp(width: int, param: Literal['sp', 'mup'], seed: int, base_width: in
 
     return m
 
-# Step 2 - make_optimizer (not yet solved)
-# TODO: implement
+# Step 2 - make_optimizer
+def make_optimizer(
+    model: nn.Module, lr: float, param: Literal['sp', 'mup'], base_width: int = BASE_WIDTH
+):
+    """Adam with the input layer in one group and the other weights, scaled for muP, in another."""
 
-# Step 3 - coord_check (not yet solved)
-# TODO: implement
+    if param not in ['sp', 'mup']:
+        raise ValueError
+
+    return torch.optim.Adam(
+        [
+            {'params': [model[0].weight], 'lr': lr},
+            {
+                'params': [m.weight for m in model[1:] if isinstance(m, nn.Linear)],
+                'lr': lr if param == 'sp' else lr * base_width / model[0].out_features,
+            },
+        ]
+    )
+
+# Step 3 - coord_check
+def coord_check(param, widths, data, lr=2 ** -10, steps=1, seed=0):
+    """{width: RMS change of the output on X_val[:256] after `steps` Adam steps on X_train[:128]}."""
+    pass
 
 # Step 4 - train_run (not yet solved)
 # TODO: implement
