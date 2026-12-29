@@ -1,0 +1,97 @@
+"""
+Run a Small Research Study: Does the Learning Rate Transfer?
+
+Assembled from your step-by-step solutions.
+"""
+
+import numpy as np
+
+# Step 1 - build_mlp
+# ---- provided: the task for the study (do not edit)
+import math
+from typing import Literal
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+D_IN, D_OUT, BASE_WIDTH = 16, 4, 16
+
+
+def load_task(n_train: int = 2048, n_val: int = 1024, seed: int = 0):
+    """Inputs and noisy outputs of a fixed random teacher network: (X_train, Y_train, X_val, Y_val)."""
+    g = torch.Generator().manual_seed(seed)
+    X = torch.randn(n_train + n_val, D_IN, generator=g)
+    W1 = torch.randn(D_IN, 64, generator=g) / math.sqrt(D_IN)
+    W2 = torch.randn(64, 64, generator=g) / math.sqrt(64)
+    W3 = torch.randn(64, D_OUT, generator=g) / math.sqrt(64)
+    Y = torch.tanh(torch.tanh(X @ W1 * 2) @ W2 * 2) @ W3
+    Y = Y + 0.1 * torch.randn(Y.shape, generator=g)
+    return X[:n_train], Y[:n_train], X[n_train:], Y[n_train:]
+
+
+def build_mlp(width: int, param: Literal['sp', 'mup'], seed: int, base_width: int = BASE_WIDTH):
+    """A 3-hidden-layer ReLU MLP initialized under the standard parametrization or muP."""
+
+    if param not in ['sp', 'mup']:
+        raise ValueError
+
+    torch.manual_seed(seed)
+
+    m = nn.Sequential(
+        nn.Linear(D_IN, width, bias=False),
+        nn.ReLU(),
+        nn.Linear(width, width, bias=False),
+        nn.ReLU(),
+        nn.Linear(width, width, bias=False),
+        nn.ReLU(),
+        nn.Linear(width, D_OUT, bias=False),
+    )
+
+    nn.init.normal_(m[0].weight, std=1 / np.sqrt(D_IN))
+    nn.init.normal_(m[2].weight, std=1 / np.sqrt(width))
+    nn.init.normal_(m[4].weight, std=1 / np.sqrt(width))
+    nn.init.normal_(
+        m[6].weight,
+        std=(
+            1 / np.sqrt(width)
+            if param == 'sp'
+            else 1 / np.sqrt(width) * np.sqrt(base_width / width)
+        ),
+    )
+
+    return m
+
+# Step 2 - make_optimizer (not yet solved)
+# TODO: implement
+
+# Step 3 - coord_check (not yet solved)
+# TODO: implement
+
+# Step 4 - train_run (not yet solved)
+# TODO: implement
+
+# Step 5 - lr_sweep (not yet solved)
+# TODO: implement
+
+# Step 6 - summarize (not yet solved)
+# TODO: implement
+
+# Step 7 - best_lr (not yet solved)
+# TODO: implement
+
+# Step 8 - paired_penalty (not yet solved)
+# TODO: implement
+
+# Step 9 - stability_edge (not yet solved)
+# TODO: implement
+
+# Step 10 - lr_width_fit (not yet solved)
+# TODO: implement
+
+# Step 11 - transfer_study (not yet solved)
+# TODO: implement
+
+# Step 12 - write_conclusion (not yet solved)
+# TODO: implement
+
