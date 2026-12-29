@@ -98,7 +98,7 @@ def coord_check(
 
     X_train, Y_train, X_val, Y_val = data
 
-    change = dict()
+    change: dict[int, float] = dict()
     for width in widths:
         m = build_mlp(width, param, seed)
         opt = make_optimizer(m, lr, param)
