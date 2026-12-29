@@ -168,9 +168,29 @@ def train_run(
     }
 
 # Step 5 - lr_sweep
-def lr_sweep(params, widths, lrs, seeds, data, steps=300, batch_size=128):
+def lr_sweep(
+    params: list[Literal['sp', 'mup']],
+    widths: list[int],
+    lrs: list[float],
+    seeds: list[int],
+    data: tuple[Tensor, Tensor, Tensor, Tensor],
+    steps: int = 300,
+    batch_size: int = 128,
+):
     """One row per (param, width, lr, seed) run, in that loop order."""
-    pass
+
+    def drop(d: dict):
+        del d['steps_done']
+        return d
+
+    return [
+        drop(train_run(width, param, lr, seed, data, steps, batch_size))
+        | {'param': param, 'width': width, 'lr': lr, 'seed': seed}
+        for param in params
+        for width in widths
+        for lr in lrs
+        for seed in seeds
+    ]
 
 # Step 6 - summarize (not yet solved)
 # TODO: implement
