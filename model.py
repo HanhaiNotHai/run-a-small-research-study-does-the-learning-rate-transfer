@@ -218,8 +218,42 @@ def summarize(rows: list[dict]):
         s[k] = sorted(lr_list, key=lambda d: d['lr'])
     return dict(s)
 
-# Step 7 - best_lr (not yet solved)
-# TODO: implement
+# Step 7 - best_lr
+def best_lr(points: list[dict]):
+    """The grid minimum and a parabola-vertex estimate of the best log2 learning rate."""
+
+    i = min(
+        (i for i, p in enumerate(points) if not p['diverged']),
+        key=lambda i: (points[i]['mean'], points[i]['lr']),
+        default=None,
+    )
+
+    if i is None:
+        return {
+            'grid_lr': None,
+            'log2_lr': None,
+            'status': 'all diverged',
+        }
+
+    grid_lr = points[i]['lr']
+
+    if i == 0 or i == len(points) - 1 or points[i - 1]['diverged'] or points[i + 1]['diverged']:
+        return {
+            'grid_lr': grid_lr,
+            'log2_lr': math.log2(grid_lr),
+            'status': 'edge',
+        }
+
+    a, b, c = np.polyfit(
+        [math.log2(points[i]['lr']) for i in range(i - 1, i + 2)],
+        [points[i]['mean'] for i in range(i - 1, i + 2)],
+        2,
+    )
+    return {
+        'grid_lr': grid_lr,
+        'log2_lr': float(round(-b / 2 / a, 3)),
+        'status': 'fit',
+    }
 
 # Step 8 - paired_penalty (not yet solved)
 # TODO: implement
